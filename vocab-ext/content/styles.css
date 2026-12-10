@@ -1,0 +1,82 @@
+/*
+ * Marking styles (spec §3.2, §3.3).
+ *
+ * The guiding constraint is that a marked page has to stay readable as a page.
+ * Forty highlighted words break the rhythm of a paragraph, so a mark changes
+ * neither the text colour nor the background at rest -- only a thin underline
+ * that the eye finds when it goes looking and skims past when it does not.
+ * Hover brings back a real highlight, because by then the reader is aiming at
+ * the word.
+ *
+ * Two marks, and only two. The line style carries the whole distinction:
+ *
+ *   solid    probably unknown
+ *   dashed   already on an Anki card
+ *
+ * There was a third, a dotted "edge word", and a fourth axis that faded the
+ * second and later occurrences of a word. Both are gone. The fade could not be
+ * seen at any alpha that kept the line visible, and the edge band doubled the
+ * number of marks to catch about four words an article -- the reader would
+ * rather Alt+click a miss than read a page with twice the underlines.
+ *
+ * Strong and learning use different hues because they answer different
+ * questions, and knowing at a glance that a word is already carded is worth
+ * more than hue consistency. The text itself is still untouched either way,
+ * which is the rule that matters.
+ *
+ * Everything is layout-neutral: text-decoration and background colour do not
+ * change how a line wraps, so an article is exactly the same shape marked as
+ * unmarked. No padding, no border, no font change.
+ */
+
+mark.vk-strong,
+mark.vk-learning {
+  /* The UA stylesheet paints <mark> yellow with black text. Both have to go, or
+     the result is louder than what we replaced. Sites that style <mark>
+     themselves (the Economist does) need the !important too. */
+  background: none !important;
+  color: inherit !important;
+  font: inherit !important;
+
+  text-decoration-line: underline !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(var(--vk-ink), var(--vk-alpha)) !important;
+  cursor: pointer;
+}
+
+/* Probably unknown. */
+mark.vk-strong {
+  --vk-ink: 184, 134, 11;
+  --vk-alpha: 0.85;
+  text-decoration-style: solid !important;
+}
+
+/*
+ * Already on an Anki card (§3.3).
+ *
+ * Alpha runs higher than it looks like it should: a dashed rule lays down well
+ * under half the ink of a solid one, so matching numbers do not match weight.
+ * Measured side by side, dashed needed about 0.78 to read as deliberate.
+ */
+mark.vk-learning {
+  --vk-ink: 38, 110, 126;
+  --vk-alpha: 0.78;
+  text-decoration-style: dashed !important;
+}
+
+mark.vk-strong:hover,
+mark.vk-learning:hover {
+  background-color: rgba(var(--vk-ink), 0.26) !important;
+  border-radius: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  mark.vk-strong {
+    --vk-ink: 214, 176, 84;
+  }
+  mark.vk-learning {
+    --vk-ink: 122, 186, 202;
+    --vk-alpha: 0.74;
+  }
+}

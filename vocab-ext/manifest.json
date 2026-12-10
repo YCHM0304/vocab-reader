@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "VocabReader",
+  "version": "0.1.0",
+  "description": "閱讀英文文章時標記不熟的單字，點擊查釋義並建立 Anki 卡片。",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "http://localhost:8765/*",
+    "http://localhost:11434/*",
+    "https://api.groq.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "lib/readability.js",
+        "content/extract.js",
+        "content/tokenize.js",
+        "content/mark.js",
+        "content/theme.js",
+        "content/popup.js",
+        "content/observer.js",
+        "content/screen.js",
+        "content/index.js"
+      ],
+      "run_at": "document_idle",
+      "css": [
+        "content/styles.css"
+      ]
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "VocabReader"
+  }
+}

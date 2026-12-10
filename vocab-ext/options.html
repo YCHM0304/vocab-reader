@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>VocabReader 設定</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    max-width: 42rem;
+    margin: 2rem auto;
+    padding: 0 1.5rem;
+    font: 15px/1.6 system-ui, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  }
+  h1 { font-size: 1.3rem; margin: 0 0 1.5rem; }
+  h2 { font-size: 1rem; margin: 0 0 .4rem; }
+  .hint { margin: 0 0 .6rem; opacity: .7; font-size: .875rem; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; }
+  input[type=number] { width: 8rem; }
+  input[type=number], input[type=text], select {
+    box-sizing: border-box;
+    font: inherit;
+    padding: .35rem .5rem;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+  }
+  input[type=text] { width: 15rem; }
+  .sample { padding: .6rem .8rem; border: 1px solid currentColor; border-radius: 6px; opacity: .9; }
+  .sample .zh { font-weight: 650; }
+  .sample .chip {
+    display: inline-block; margin: .3rem .3rem 0 0; padding: .1rem .5rem;
+    border: 1px solid currentColor; border-radius: 999px; font-size: .85em;
+  }
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font: 13px/1.5 ui-monospace, Consolas, monospace;
+    padding: .5rem;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+  }
+  .check { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; }
+  .row { display: flex; align-items: center; gap: .75rem; margin-top: .75rem; }
+  button { font: inherit; padding: .35rem 1.2rem; border-radius: 4px; cursor: pointer; }
+  #status { font-size: .875rem; opacity: 0; transition: opacity .15s; }
+  #status.show { opacity: .8; }
+  #status.error { color: #c0392b; opacity: 1; }
+</style>
+</head>
+<body>
+  <h1>VocabReader 設定</h1>
+
+  <h2>允許清單</h2>
+  <p class="hint">
+    一行一個網域，<strong>只有</strong>清單內的網站會被處理，其餘一律不碰。
+    填上層網域就涵蓋子網域（<code>economist.com</code> 也包含 <code>www.economist.com</code>）。
+    貼整條網址也可以，儲存時會自動取出網域
+    （<code>https://www.bbc.com/news/articles/x</code> → <code>www.bbc.com</code>，
+    想涵蓋整站就改成 <code>bbc.com</code>）。
+  </p>
+  <textarea id="allowed" rows="8" spellcheck="false" placeholder="economist.com"></textarea>
+
+  <h2>標記門檻</h2>
+  <p class="hint">
+    詞頻排名超過這個值的字才可能被標記。數字<strong>越小標記越多</strong>：
+    6000 只標到排名兩萬以後的字，3000 大約一萬以後。預設 6000。
+  </p>
+  <input id="threshold" type="number" min="500" max="50000" step="500">
+
+  <h2>門檻自動校準</h2>
+  <p class="hint">
+    每讀 <span id="calWindow">20</span> 篇文章看一次兩個比率，把門檻往對的方向推（規格 §6.3）。
+    <strong>漏標率</strong>是你自己去查、而系統沒標的比例——太高表示標得不夠多，門檻要調低。
+    <strong>忽略率</strong>是被標了卻沒點的比例——太高表示標太多，門檻要調高。
+    兩個同時偏高就不動，那不是單一門檻能解決的。
+  </p>
+  <label class="check"><input id="autoCalibrate" type="checkbox"> 自動套用（關掉只會記錄建議，不改門檻）</label>
+  <div id="calNow" class="hint" style="margin:10px 0 0"></div>
+  <div class="row" style="margin-top:10px">
+    <button id="calDry">立即試算</button>
+    <button id="calApply">套用建議</button>
+    <span id="calInfo" class="hint" style="margin:0"></span>
+  </div>
+  <div id="calHistory" class="hint" style="margin-top:10px"></div>
+
+  <h2>語境模型 LLM（語境意思、搭配詞與卡 2）</h2>
+  <p class="hint">
+    點一個字時，除了字典釋義，另外請模型回答<strong>它在那一句裡的意思</strong>；
+    加入 Anki 時再請它給搭配詞，以及卡 2 用的基本字、句型與相近的字（規格 §8.2）。
+    模型連不上時卡片照開、照建卡，模型的部分之後補上。
+  </p>
+  <div class="row">
+    <label>來源</label>
+    <label class="check" style="margin:0"><input type="radio" name="llmProvider" value="groq"> Groq（線上）</label>
+    <label class="check" style="margin:0"><input type="radio" name="llmProvider" value="ollama"> Ollama（本機）</label>
+  </div>
+  <div id="groqBox">
+    <p class="hint">
+      用 <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Groq</a> 的金鑰。
+      <strong>正在讀的那一句會送到 Groq</strong>；金鑰只存在這個瀏覽器的擴充功能儲存區，不會顯示回這裡。
+      免費方案每分鐘的用量有限，超過時那幾個字只用字典，模型的部分之後補上。
+    </p>
+    <div class="row">
+      <label for="groqApiKey">金鑰</label>
+      <input id="groqApiKey" type="password" spellcheck="false" autocomplete="off" placeholder="gsk_…">
+      <button id="groqKeyClear">清除金鑰</button>
+    </div>
+  </div>
+  <div id="ollamaBox">
+    <p class="hint">
+      跑在你自己的機器上，所以沒有金鑰、沒有配額，正在讀的段落也不會離開這台電腦。
+      需要先裝好 <a href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a> 並下載一個模型。
+    </p>
+    <p class="hint">
+      <strong>要先允許這個擴充功能的來源</strong>（跟 AnkiConnect 的 <code>webCorsOriginList</code>
+      是同一回事），Ollama 預設對擴充功能一律回 403。在 PowerShell 執行下面這行，然後從右下角
+      通知區域 Quit Ollama、再從開始功能表重開：
+      <br><code class="cmd" id="originSet">setx OLLAMA_ORIGINS "chrome-extension://（這個擴充功能的 ID）"</code>
+      <br>要移除時執行這行，之後一樣要重啟 Ollama：
+      <br><code class="cmd">[Environment]::SetEnvironmentVariable('OLLAMA_ORIGINS', [NullString]::Value, 'User')</code>
+      <br>指令裡的 ID 是這個擴充功能自己的，由載入的資料夾位置決定；換了位置，這裡會顯示新的 ID，
+      照著重設一次即可。
+    </p>
+    <div class="row">
+      <label for="llmEndpoint">端點</label>
+      <input id="llmEndpoint" type="text" spellcheck="false" placeholder="http://localhost:11434">
+    </div>
+  </div>
+  <label class="check"><input id="llmEnabled" type="checkbox"> 啟用語境模型</label>
+  <div class="row">
+    <label for="llmModel">模型</label>
+    <select id="llmModel"></select>
+    <button id="llmProbe">重新偵測</button>
+    <span id="llmInfo" class="hint" style="margin:0"></span>
+  </div>
+  <div class="row">
+    <button id="llmTry">試一句</button>
+    <span id="llmTryInfo" class="hint" style="margin:0"></span>
+  </div>
+  <div id="llmSample" class="hint" style="margin-top:.5rem"></div>
+
+  <h2>卡 2「換句話說」</h2>
+  <p class="hint">
+    每張筆記除了「語境識義」（看原句想意思），再多一張練<strong>寫</strong>的卡（規格 §7.2）：
+    正面是原句把那個字換成你本來會用的基本字，加上中文意思，要你換回更精準的那個字；
+    背面是原字、句型，以及相近的字各附一行差別。基本字、句型與相近的字由本地 LLM 在加入時
+    生成，模型沒開就先挖空、之後補上。關掉只影響<strong>之後加入的字</strong>：已經有卡 2
+    的筆記與它們的複習紀錄都不動。
+  </p>
+  <label class="check"><input id="recallCard" type="checkbox"> 之後加入的字產生卡 2</label>
+
+  <h2>Anki 自動同步</h2>
+  <p class="hint">
+    建卡後自動把新卡推上 AnkiWeb，手機當天就複習得到。Anki 每次同步都會跳一個
+    浮動提示，所以這裡是在<strong>最後一次建卡的一分鐘後</strong>才同步一次，
+    而不是每張卡都同步。關掉的話就完全交給 Anki 自己的同步時機。
+  </p>
+  <label class="check"><input id="syncAfterAdds" type="checkbox"> 建卡後自動同步</label>
+
+  <div class="row">
+    <button id="save">儲存</button>
+    <span id="status"></span>
+  </div>
+
+  <h2>Anki 佇列與補寫</h2>
+  <p class="hint">
+    每一次加入都先排在這裡：Anki 開著就馬上送出，沒開就等它開啟，每五分鐘自動送出一次。
+    卡片當時缺的東西——模型沒開時的意思、基本字、句型與相近的字，字典沒回應時的釋義——
+    也在同一個時機補上。這個按鈕是不想等的時候用的，兩件事一起做，補寫卡住時會說原因。
+  </p>
+  <div class="row">
+    <button id="flush">立即送出佇列</button>
+    <span id="flushInfo" class="hint" style="margin:0"></span>
+  </div>
+
+  <h2>匯出事件紀錄</h2>
+  <p class="hint">
+    把 <code>events</code> 表整份存成 JSON。Phase 2 的門檻自動校準要用它算漏標率與
+    忽略率，Phase 3 的模型也是從這份紀錄整表重算——所以它只追加、不修改、不刪除。
+  </p>
+  <div class="row">
+    <button id="export">匯出 events.json</button>
+    <span id="exportInfo" class="hint" style="margin:0"></span>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
